@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnitEconomics · 推理成本单位经济学 MVP</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --ink:#16263a; --ink2:#4a5c72; --ink3:#8a99ad;
+  --line:#e4eaf1; --navy:#123a5e; --teal:#0d9b8a; --teal-l:#e5f6f3;
+  --orange:#e07a2b; --orange-l:#fdf1e6; --red:#d24a4a; --red-l:#fdeceb;
+  --blue:#3a72c4; --blue-l:#ebf2fd; --shadow:0 1px 2px rgba(16,42,70,.04),0 6px 22px rgba(16,42,70,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;
+  font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;font-size:inherit}
+.topbar{background:linear-gradient(105deg,#0e2e4c,#174a70 62%,#116b6a);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:300px}
+.logo{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:-1px}
+.brand h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px}
+.brand p{margin:1px 0 0;font-size:12px;opacity:.72}
+.tb-metrics{display:flex;gap:26px;margin-left:auto;align-items:center;flex-wrap:wrap}
+.tb-metric small{display:block;font-size:11px;opacity:.65;letter-spacing:.4px}
+.tb-metric b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.tb-actions{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink2);padding:7px 13px;border-radius:8px;cursor:pointer;
+  font-size:12.5px;font-weight:600;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--teal);color:var(--teal);transform:translateY(-1px)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:#0b887a;color:#fff}
+.btn.ghost{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.5)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.budget-box{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+  border-radius:8px;padding:5px 10px;font-size:12px}
+.budget-box input{width:82px;background:transparent;border:none;color:#fff;font-weight:700;font-size:13px;outline:none;text-align:right}
+.layout{display:flex;min-height:calc(100vh - 74px);max-width:1600px;margin:0 auto}
+.sidenav{width:190px;flex:0 0 190px;background:#fff;border-right:1px solid var(--line);padding:18px 12px}
+.sidenav .navlabel{font-size:11px;color:var(--ink3);letter-spacing:1.5px;padding:0 10px 8px;font-weight:700}
+.navitem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:var(--ink2);
+  cursor:pointer;font-size:13.5px;font-weight:600;margin-bottom:3px;transition:.15s;border:1px solid transparent}
+.navitem:hover{background:var(--bg)}
+.navitem.on{background:var(--teal-l);color:#087b6e;border-color:#cceee8}
+.navitem .ico{width:18px;text-align:center;font-size:14px;opacity:.85}
+.navfoot{margin-top:22px;padding:12px 10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink3);line-height:1.7}
+main{flex:1;padding:24px 28px 48px;min-width:0}
+.page-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.page-head h2{margin:0;font-size:21px;font-weight:750;letter-spacing:.2px}
+.page-head p{margin:4px 0 0;color:var(--ink3);font-size:12.5px}
+.page-head .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px}
+.card h3{margin:0 0 4px;font-size:14.5px;font-weight:700}
+.card .sub{color:var(--ink3);font-size:12px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue)}
+.kpi.teal:before{background:var(--teal)} .kpi.orange:before{background:var(--orange)} .kpi.red:before{background:var(--red)}
+.kpi .lbl{font-size:11.5px;color:var(--ink3);font-weight:600;letter-spacing:.3px}
+.kpi .val{font-size:24px;font-weight:750;margin:5px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.kpi .note{font-size:11.5px;color:var(--ink2)}
+.kpi .note.up{color:var(--red)} .kpi .note.good{color:var(--teal)}
+.grid2{display:grid;grid-template-columns:1.62fr 1fr;gap:16px}
+.grid2eq{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse;font-size:12.8px;font-variant-numeric:tabular-nums}
+th{text-align:right;padding:9px 10px;color:var(--ink3);font-weight:650;font-size:11.5px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:10px;border-bottom:1px solid #f0f3f7;white-space:nowrap}
+tbody tr:hover{background:#f8fbfc}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:650}
+.tag.t-blue{background:var(--blue-l);color:#2b5ca8} .tag.t-teal{background:var(--teal-l);color:#087b6e}
+.tag.t-orange{background:var(--orange-l);color:#b45d18} .tag.t-red{background:var(--red-l);color:#b13636}
+.tag.t-gray{background:#eef1f5;color:#64748b}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--ink2)}
+.bar-wrap{height:6px;background:#eef2f6;border-radius:6px;overflow:hidden;min-width:80px}
+.bar{height:100%;border-radius:6px;background:var(--blue)}
+.bar.t{background:var(--teal)}
+.insight{display:flex;gap:11px;padding:11px 0;border-bottom:1px dashed var(--line);font-size:12.8px;color:var(--ink2)}
+.insight:last-child{border-bottom:none}
+.insight .n{flex:0 0 20px;height:20px;border-radius:6px;background:var(--teal-l);color:#087b6e;font-size:11px;font-weight:750;text-align:center;line-height:20px}
+.insight b{color:var(--ink)}
+svg{display:block;width:100%;overflow:visible}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.sug-card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fff;margin-bottom:12px;box-shadow:var(--shadow)}
+.sug-card.applied{border-color:#bfe9e1;background:linear-gradient(180deg,#f4fcfb,#fff)}
+.sug-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sug-top h4{margin:0;font-size:14.5px;font-weight:700}
+.flow{display:flex;align-items:center;gap:9px;font-size:12.5px;margin:12px 0;flex-wrap:wrap}
+.flow .node{background:#f2f5f9;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-weight:650}
+.flow .node.to{background:var(--teal-l);border-color:#c9ece6;color:#087b6e}
+.flow .arrow{color:var(--ink3);font-weight:700}
+.sug-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0;padding:12px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.sug-meta small{display:block;color:var(--ink3);font-size:11px}
+.sug-meta b{font-size:14px;font-variant-numeric:tabular-nums}
+.reason{font-size:12.6px;color:var(--ink2);background:#f8fafc;border-left:3px solid var(--teal);padding:9px 12px;border-radius:0 8px 8px 0;margin-bottom:10px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.actions span{background:#f2f5f9;border:1px solid var(--line);color:var(--ink2);border-radius:6px;padding:3px 9px;font-size:11.5px}
+.switch{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;font-weight:650;color:var(--ink2);user-select:none}
+.switch input{display:none}
+.switch .track{width:36px;height:20px;border-radius:20px;background:#cbd5e1;position:relative;transition:.2s}
+.switch .track:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.switch input:checked + .track{background:var(--teal)}
+.switch input:checked + .track:after{left:18px}
+.alert{border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:14px 16px;background:#fff;margin-bottom:12px;box-shadow:var(--shadow)}
+.alert.critical{border-left-color:var(--red)} .alert.info{border-left-color:var(--blue)}
+.alert .ah{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.alert .ah b{font-size:14px}
+.alert .metric{font-size:12.5px;color:var(--teal);font-weight:650;margin:5px 0}
+.alert .detail{font-size:12.6px;color:var(--ink2);margin:6px 0}
+.alert .rule{font-size:11.5px;color:var(--ink3);font-family:ui-monospace,Consolas,monospace;background:#f7f9fc;padding:6px 9px;border-radius:6px}
+.alert .afoot{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.alert .afoot .act{font-size:12px;color:var(--ink2)}
+.alert.done{opacity:.55}
+.verdict{border-radius:14px;padding:24px 26px;color:#fff;background:linear-gradient(105deg,#0b7c70,#0e9b8a);margin-bottom:16px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.verdict.fail{background:linear-gradient(105deg,#a63b3b,#d24a4a)}
+.verdict .big{font-size:38px;font-weight:800;letter-spacing:2px;line-height:1}
+.verdict .txt{font-size:13px;opacity:.92;max-width:640px}
+.verdict .chk{margin-left:auto;display:flex;gap:10px}
+.verdict .chk div{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:9px;padding:8px 13px;font-size:12px;text-align:center}
+.verdict .chk b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.spec-box{border:1px solid var(--line);border-radius:11px;padding:16px 18px;background:#fff}
+.spec-box h4{margin:0 0 9px;font-size:13.5px}
+.spec-box ul{margin:0;padding-left:18px;font-size:12.7px;color:var(--ink2)}
+.spec-box li{margin-bottom:6px}
+.spec-box p{font-size:12.7px;color:var(--ink2);margin:0 0 8px}
+.formula{background:#0f2a44;color:#d6e9f7;border-radius:9px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;
+  font-size:12px;line-height:1.8;overflow-x:auto;white-space:pre-wrap;margin:8px 0}
+.formula .k{color:#6fd6c4}
+.callout{background:var(--orange-l);border:1px solid #f6d9bd;border-radius:10px;padding:13px 16px;font-size:12.8px;color:#8a4d18;margin-bottom:16px}
+.callout b{color:#7a3f10}
+.foot{color:var(--ink3);font-size:11.5px;text-align:center;padding:20px;border-top:1px solid var(--line);margin-top:10px}
+.toast{position:fixed;right:22px;bottom:22px;background:#123a5e;color:#fff;padding:11px 16px;border-radius:9px;font-size:12.5px;
+  box-shadow:0 8px 30px rgba(0,0,0,.2);opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:99}
+.toast.on{opacity:1;transform:none}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid2eq,.spec-grid{grid-template-columns:1fr}.sidenav{width:150px;flex-basis:150px}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><div class="logo">U¥</div><div><h1>UnitEconomics · 推理成本单位经济学</h1><p>模型路由与成本归因器 / MVP 可运行原型 · 按功能而非按项目算账</p></div></div>
+  <div class="tb-metrics">
+    <div class="tb-metric"><small>回放周期</small><b>2026-12-01 ~ 12-30</b></div>
+    <div class="tb-metric"><small>数据源</small><b id="srcLabel">演示回放集</b></div>
+    <div class="tb-metric"><small>功能数 / 调用数</small><b id="tbCalls">—</b></div>
+  </div>
+  <div class="tb-actions">
+    <div class="budget-box">月预算 ¥<input id="budgetInput" type="number" step="1000" value="68000"></div>
+    <button class="btn ghost sm" id="btnImport">导入调用明细 CSV</button>
+    <button class="btn ghost sm" id="btnReset">恢复演示数据</button>
+    <input type="file" id="fileInput" accept=".csv,text/csv" style="display:none">
+  </div>
+</div>
+<div class="layout">
+  <nav class="sidenav">
+    <div class="navlabel">工作台</div>
+    <div class="navitem on" data-tab="overview"><span class="ico">◧</span>总览</div>
+    <div class="navitem" data-tab="attribution"><span class="ico">▤</span>功能归因</div>
+    <div class="navitem" data-tab="routing"><span class="ico">⇄</span>路由建议</div>
+    <div class="navitem" data-tab="alerts"><span class="ico">△</span>告警与预算</div>
+    <div class="navitem" data-tab="verify"><span class="ico">✓</span>验证结论</div>
+    <div class="navlabel" style="margin-top:18px">交付说明</div>
+    <div class="navitem" data-tab="spec"><span class="ico">≡</span>方案与口径</div>
+    <div class="navfoot">MVP 验证目标<br>质量不降前提下<br>成本 −15%+ <b>或</b> 提前预警一次超支<br><br>首个场景：月耗数千~数十万元、无专职 MLOps 的小团队</div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="foot">UnitEconomics MVP 原型 · 单文件离线可运行 · 演示价格表为 2026 年公开价目量级，接入时以实际账单校准 · 构建 2026-12-31</div>
+<div class="toast" id="toast"></div>
+<script id="mvp-data" type="application/json">{"meta":{"product":"UnitEconomics · 推理成本单位经济学","sub":"模型路由与成本归因器 / MVP 原型","period":"2026-12-01 ~ 2026-12-30","days":30,"budget":68000,"warn_day":21,"price_note":"演示价格表为 2026 年公开价目量级（元/百万 token），接入时以实际账单校准"},"prices":{"豆包 Seed-2.0-pro":{"inp":3.2,"out":16.0,"cache":0.64},"豆包 Seed-2.0-lite":{"inp":0.6,"out":3.6,"cache":0.12},"豆包 Seed-2.0-mini":{"inp":0.2,"out":2.0,"cache":0.04},"Qwen3.7-Max":{"inp":2.5,"out":7.5,"cache":0.5},"Qwen3.7-Plus":{"inp":0.4,"out":1.6,"cache":0.08},"Qwen3.7-Flash":{"inp":0.03,"out":0.06,"cache":0.006},"DeepSeek V4-Pro":{"inp":4.5,"out":13.5,"cache":0.15},"DeepSeek V4-Flash":{"inp":3.0,"out":9.0,"cache":0.1},"混元 TurboS":{"inp":0.8,"out":2.0,"cache":0.16},"GPT-5":{"inp":8.9,"out":71.0,"cache":0.89}},"features":[{"id":"batch_gen","name":"订单确认后批量生成","scene":"异步批处理","cur":"豆包 Seed-2.0-pro","daily":760,"inp":3200,"out":700,"cache":0.1,"retry":0.04,"quality":0.962,"calls":1150517,"cost":24240.0125696,"opt":17099.255176012,"succ":1106266.346153846,"opt_succ":1110001.9295706705,"unit_cost":21.911552,"opt_unit_cost":15.404707614000001,"opt_quality":0.96305,"saving":7140.757393587999,"inp_tokens":3681654400.0,"out_tokens":805361900,"sug":{"kind":"downgrade","label":"降级 + 异步批处理","model":"豆包 Seed-2.0-lite","coverage":0.35,"inp":2400,"out":620,"cache":0.35,"retry":0.03,"quality":0.965,"gate":"抽检通过率 ≥ 96.2%（基线）｜5% 影子流量","reason":"批量文案属可延迟任务；35% 常规样本上轻量档与旗舰无显著差异，配合批处理与上下文重排后单位成本大幅下降。","actions":["订单确认后入队异步执行，走批处理档","检索片段重排，只保留 Top-K","输出长度上限 620 token"],"unit_base":0.0210688,"unit_new":0.00333576}},{"id":"rag_qa","name":"RAG 客服问答","scene":"实时问答","cur":"Qwen3.7-Max","daily":500,"inp":4200,"out":380,"cache":0.25,"retry":0.06,"quality":0.941,"calls":1399200,"cost":16364.938680000001,"opt":12855.211530000002,"succ":1320000.0,"opt_succ":1323120.5673758865,"unit_cost":12.397680818181819,"opt_unit_cost":9.715827753698544,"opt_quality":0.94175,"saving":3509.727149999999,"inp_tokens":6068977740.0,"out_tokens":531696000,"sug":{"kind":"downgrade","label":"按难度分层（25% 分流）","model":"Qwen3.7-Plus","coverage":0.25,"inp":3200,"out":380,"cache":0.25,"retry":0.05,"quality":0.944,"gate":"抽检通过率 ≥ 94.1%（基线）｜置信度阈值触发升级","reason":"25% 为低难度 FAQ 型请求，用置信度阈值分流到中档；高难度与低置信度请求仍走旗舰并保留升级链。","actions":["检索片段去重 + 重排，输入降至 3200","低置信度自动升级回旗舰","保留 5% 影子流量做质量回归"],"unit_base":0.011421,"unit_new":0.0016624}},{"id":"ticket_summary","name":"工单摘要","scene":"常规生成","cur":"DeepSeek V4-Pro","daily":450,"inp":2600,"out":320,"cache":0.12,"retry":0.05,"quality":0.951,"calls":965926,"cost":14371.8197688,"opt":10378.983053712,"succ":919929.5238095238,"opt_succ":925216.4750957855,"unit_cost":15.62274,"opt_unit_cost":11.217896928,"opt_quality":0.9524999999999999,"saving":3992.8367150880003,"inp_tokens":2511407600.0,"out_tokens":309096320,"sug":{"kind":"downgrade","label":"降级 + 结构化输出","model":"Qwen3.7-Plus","coverage":0.3,"inp":2100,"out":280,"cache":0.3,"retry":0.03,"quality":0.956,"gate":"抽检通过率 ≥ 95.1%（基线）｜解析失败率纳入告警","reason":"摘要属确定性任务；JSON schema 约束降低解析失败与重试，稳定前缀提升缓存命中，质量不降反稳。","actions":["固定系统提示抽为可复用前缀","JSON schema 替代自然语言格式要求","30% 流量灰度，可一键回滚"],"unit_base":0.0148788,"unit_new":0.00109984}},{"id":"field_extract","name":"结构化字段抽取","scene":"确定性任务","cur":"DeepSeek V4-Pro","daily":290,"inp":1400,"out":260,"cache":0.15,"retry":0.08,"quality":0.933,"calls":1011331,"cost":9300.824716500001,"opt":6235.969693025001,"succ":931896.7836257309,"opt_succ":948749.6160850178,"unit_cost":9.980530977168181,"opt_unit_cost":6.572829740640647,"opt_quality":0.9379,"saving":3064.855023475,"inp_tokens":1415863400.0,"out_tokens":262946060,"sug":{"kind":"downgrade","label":"降级 + 解析失败治理","model":"豆包 Seed-2.0-mini","coverage":0.35,"inp":1100,"out":180,"cache":0.3,"retry":0.03,"quality":0.947,"gate":"抽检通过率 ≥ 93.3%（基线）｜重试率 ≤ 3%","reason":"原 8% 重试来自格式不合法；结构化输出约束后重试降到 3%，是「减量」而非单纯换便宜模型。","actions":["模式约束的结构化输出","工具返回字段裁剪","重试率与解析失败率设为比例型告警"],"unit_base":0.009177300000000001,"unit_new":0.0005380000000000001}},{"id":"intent_classify","name":"客服意图分类","scene":"高频简单","cur":"Qwen3.7-Plus","daily":260,"inp":620,"out":60,"cache":0.2,"retry":0.02,"quality":0.978,"calls":26940236,"cost":9648.56934590336,"opt":5902.419911874816,"succ":26137491.85520362,"opt_succ":26242064.892623715,"unit_cost":0.3691467184133224,"opt_unit_cost":0.2249220835336744,"opt_quality":0.978,"saving":3746.1494340285435,"inp_tokens":20009984519.6,"out_tokens":1616414160,"sug":{"kind":"downgrade","label":"降级 + 结果缓存","model":"Qwen3.7-Flash","coverage":0.4,"inp":480,"out":40,"cache":0.55,"retry":0.02,"quality":0.978,"gate":"抽检通过率 ≥ 97.8%（基线）｜缓存命中率纳入告警","reason":"高频分类任务，40% 请求可由轻量档与精确/语义缓存承接；缓存命中时输入输出同时归零。","actions":["归一化请求指纹做精确缓存","语义缓存设置相似度阈值 + 人工抽检","修复提示词膨胀版本并锁定模板版本"],"unit_base":0.00030624,"unit_new":1.0512e-05}},{"id":"refund_decision","name":"复杂退款决策","scene":"高风险决策","cur":"Qwen3.7-Max","daily":160,"inp":5200,"out":900,"cache":0.18,"retry":0.04,"quality":0.918,"calls":281067,"cost":5100.803915999999,"opt":5562.706050995999,"succ":270256.73076923075,"opt_succ":270568.925683481,"unit_cost":18.87392,"opt_unit_cost":20.559293854399993,"opt_quality":0.92304,"saving":-461.9021349960003,"inp_tokens":1461548400.0,"out_tokens":252960300,"sug":{"kind":"upgrade","label":"升级 12% 高争议单据","model":"DeepSeek V4-Pro","coverage":0.12,"inp":5200,"out":900,"cache":0.18,"retry":0.03,"quality":0.96,"gate":"抽检通过率 ≥ 91.8%（基线）｜争议单据升级条件可解释","reason":"这条不建议降级：12% 高争议单据升级到更强推理档，单次更贵，但减少人工复核与返工，整体质量上行。","actions":["按争议金额与证据冲突数触发升级","路由决策写日志以便归因质量波动","保留 5% 影子流量"],"unit_base":0.018147999999999997,"unit_new":0.0318429}}],"daily":[{"day":1,"date":"2026-12-01","calls":976401,"cost":2441.8892708399994,"opt":1800.0449074468,"succ":952167.1296454399,"opt_succ":953055.0545793572,"qual_num":926481.1319320888,"opt_qual_num":927621.975214833,"cum":2441.8892708399994,"optcum":1800.0449074468,"fdelta":{"batch_gen":227.90503007999996,"rag_qa":105.33188874999996,"ticket_summary":128.388215592,"field_extract":97.61890642,"intent_classify":97.4844876672,"refund_decision":-14.884165115999991},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":2,"date":"2026-12-02","calls":990254,"cost":2432.2731188,"opt":1789.575139544,"succ":965762.7318072851,"opt_succ":966650.8980776782,"qual_num":939810.3890349144,"opt_qual_num":940949.8175611664,"cum":4874.16238964,"optcum":3589.6200469908,"fdelta":{"batch_gen":229.18358226399994,"rag_qa":105.05864795000002,"ticket_summary":124.84151128799999,"field_extract":98.60465055000003,"intent_classify":99.22325001600004,"refund_decision":-14.213662811999995},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":3,"date":"2026-12-03","calls":1012314,"cost":2479.70340836,"opt":1826.1138225132001,"succ":987245.2753893043,"opt_succ":988150.0406144044,"qual_num":960682.0038217203,"opt_qual_num":961842.5798789276,"cum":7353.865798,"optcum":5415.733869504,"fdelta":{"batch_gen":226.63268446000006,"rag_qa":111.73597000000001,"ticket_summary":128.264204952,"field_extract":100.01976789000003,"intent_classify":101.3872692288,"refund_decision":-14.450310683999987},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":4,"date":"2026-12-04","calls":1013646,"cost":2497.9736792800004,"opt":1841.5019179295998,"succ":988506.4981127107,"opt_succ":989419.3109699045,"qual_num":961863.3731672242,"opt_qual_num":963035.2262969078,"cum":9851.83947728,"optcum":7257.235787433599,"fdelta":{"batch_gen":225.8941033440001,"rag_qa":112.25805509999998,"ticket_summary":131.128850736,"field_extract":100.77570664000004,"intent_classify":101.38466682240002,"refund_decision":-14.969621292},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":5,"date":"2026-12-05","calls":765409,"cost":1802.58224086,"opt":1327.4019618261998,"succ":746673.0579451584,"opt_succ":747319.9358125528,"qual_num":726773.2326197049,"opt_qual_num":727604.6337499477,"cum":11654.42171814,"optcum":8584.637749259799,"fdelta":{"batch_gen":166.99381098399994,"rag_qa":78.57380755000003,"ticket_summary":92.11923708,"field_extract":71.04917123499999,"intent_classify":77.34813156480001,"refund_decision":-10.903879379999992},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":6,"date":"2026-12-06","calls":747138,"cost":1809.09796062,"opt":1331.9871138934002,"succ":728697.1270819246,"opt_succ":729359.1122434124,"qual_num":709145.6610508607,"opt_qual_num":709995.3770329123,"cum":13463.51967876,"optcum":9916.624863153198,"fdelta":{"batch_gen":167.40965077199996,"rag_qa":79.40328854999996,"ticket_summary":92.17297502400001,"field_extract":73.855215875,"intent_classify":75.03719468160001,"refund_decision":-10.767478175999997},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":7,"date":"2026-12-07","calls":1037954,"cost":2601.26438794,"opt":1919.3501787898,"succ":1012189.8246724912,"opt_succ":1013119.6294525556,"qual_num":984871.2255761406,"opt_qual_num":986066.5536022098,"cum":16064.7840667,"optcum":11835.975041942998,"fdelta":{"batch_gen":240.746410996,"rag_qa":116.59331314999997,"ticket_summary":136.490244072,"field_extract":100.30097710500002,"intent_classify":103.57293573120003,"refund_decision":-15.789671903999988},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":8,"date":"2026-12-08","calls":1049104,"cost":2581.44344186,"opt":1902.8780665482002,"succ":1023213.5584596683,"opt_succ":1024132.1733214827,"qual_num":995740.4415637691,"opt_qual_num":996921.8121679152,"cum":18646.22750856,"optcum":13738.8531084912,"fdelta":{"batch_gen":244.9544613879999,"rag_qa":112.63620084999997,"ticket_summary":131.92251883199998,"field_extract":99.57527590499998,"intent_classify":105.16963034880004,"refund_decision":-15.692712011999987},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":9,"date":"2026-12-09","calls":1088891,"cost":2627.53877732,"opt":1935.1266622523997,"succ":1062145.263216559,"opt_succ":1063078.5976386257,"qual_num":1033747.8705462591,"opt_qual_num":1034947.4373966225,"cum":21273.766285880003,"optcum":15673.9797707436,"fdelta":{"batch_gen":246.27025295600004,"rag_qa":113.20951860000002,"ticket_summary":138.60255863999998,"field_extract":100.49147367,"intent_classify":109.59182856960001,"refund_decision":-15.75351736799999},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":10,"date":"2026-12-10","calls":1079229,"cost":2628.4494001,"opt":1937.234036969,"succ":1052564.18020135,"opt_succ":1053517.988323269,"qual_num":1024286.093172645,"opt_qual_num":1025511.2829181036,"cum":23902.21568598,"optcum":17611.2138077126,"fdelta":{"batch_gen":241.441546164,"rag_qa":117.25201864999997,"ticket_summary":134.791298304,"field_extract":105.30831538500004,"intent_classify":108.25951478400003,"refund_decision":-15.837330155999979},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":11,"date":"2026-12-11","calls":1103010,"cost":2701.10156368,"opt":1987.6288496016,"succ":1075746.456534073,"opt_succ":1076723.670559646,"qual_num":1046851.5773916988,"opt_qual_num":1048104.8623696279,"cum":26603.317249660002,"optcum":19598.8426573142,"fdelta":{"batch_gen":251.074133492,"rag_qa":119.64287564999995,"ticket_summary":140.69420476800002,"field_extract":107.01068945000003,"intent_classify":110.5611066624,"refund_decision":-15.510295944000006},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":12,"date":"2026-12-12","calls":788600,"cost":1917.9294232800003,"opt":1414.4610596416,"succ":769128.1921886639,"opt_succ":769823.5729308526,"qual_num":748468.9149199437,"opt_qual_num":749362.7353864165,"cum":28521.246672940004,"optcum":21013.303716955797,"fdelta":{"batch_gen":174.35479588799996,"rag_qa":84.7827168,"ticket_summary":100.56022797599996,"field_extract":76.44052640000001,"intent_classify":79.13290919040001,"refund_decision":-11.802812615999983},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":13,"date":"2026-12-13","calls":820569,"cost":1935.82497646,"opt":1426.0598148582,"succ":800473.593433019,"opt_succ":801165.471731785,"qual_num":779127.5756744032,"opt_qual_num":780016.7449414305,"cum":30457.071649400004,"optcum":22439.363531813997,"fdelta":{"batch_gen":176.353309496,"rag_qa":85.23893134999997,"ticket_summary":101.83753756800002,"field_extract":75.13728799500001,"intent_classify":82.87765370880001,"refund_decision":-11.679558516000014},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":14,"date":"2026-12-14","calls":1163071,"cost":2797.0411318200004,"opt":2060.2102693934,"succ":1134446.502172551,"opt_succ":1135456.630610382,"qual_num":1104073.1277829206,"opt_qual_num":1105370.7416708914,"cum":33254.11278122001,"optcum":24499.573801207396,"fdelta":{"batch_gen":258.9502632079999,"rag_qa":122.92908419999998,"ticket_summary":143.517513672,"field_extract":111.21068514500004,"intent_classify":117.0187415616,"refund_decision":-16.795425359999967},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":15,"date":"2026-12-15","calls":1164775,"cost":2763.2805412800003,"opt":2035.8672298575998,"succ":1136148.4630133298,"opt_succ":1137148.247484163,"qual_num":1105767.9732704672,"opt_qual_num":1107052.1824171941,"cum":36017.39332250001,"optcum":26535.441031064995,"fdelta":{"batch_gen":251.73823584000002,"rag_qa":125.06377794999997,"ticket_summary":139.01179375199996,"field_extract":110.73595561000002,"intent_classify":117.41903898240002,"refund_decision":-16.555490711999965},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":620.0,"cache":0.2,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":16,"date":"2026-12-16","calls":1130274,"cost":2897.9661326409596,"opt":2117.2408202233755,"succ":1030055.6693507915,"opt_succ":1058598.7952377894,"qual_num":1002040.4530562026,"opt_qual_num":1030261.7961232245,"cum":38915.35945514097,"optcum":28652.68185128837,"fdelta":{"batch_gen":253.426421248,"rag_qa":122.03373264999999,"ticket_summary":140.115488448,"field_extract":109.64135630000001,"intent_classify":172.52395312358402,"refund_decision":-17.015639351999994},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":979.6,"cache":0.12000000000000001,"retry":0.10500000000000001},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":17,"date":"2026-12-17","calls":1139483,"cost":2926.4108939467196,"opt":2137.240257144632,"succ":1038457.2985314106,"opt_succ":1067231.804481283,"qual_num":1010211.1836977025,"opt_qual_num":1038662.5399437007,"cum":41841.77034908769,"optcum":30789.922108433002,"fdelta":{"batch_gen":257.3055237479999,"rag_qa":121.86783645000003,"ticket_summary":141.76482996,"field_extract":111.458633055,"intent_classify":173.88969960908804,"refund_decision":-17.115886019999976},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":979.6,"cache":0.12000000000000001,"retry":0.10500000000000001},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":18,"date":"2026-12-18","calls":1187474,"cost":3030.9412426395197,"opt":2210.2380973103122,"succ":1080260.1186282318,"opt_succ":1110868.2524009666,"qual_num":1051001.9414064093,"opt_qual_num":1081222.354756922,"cum":44872.71159172721,"optcum":33000.16020574331,"fdelta":{"batch_gen":264.3996264,"rag_qa":127.83278070000006,"ticket_summary":145.985325408,"field_extract":117.98553931500001,"intent_classify":181.48757526220805,"refund_decision":-16.98770175599998},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.14},"intent_classify":{"inp":979.6,"cache":0.12000000000000001,"retry":0.10500000000000001},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":19,"date":"2026-12-19","calls":836557,"cost":2202.74183432416,"opt":1608.3374288612958,"succ":761199.6267669088,"opt_succ":782659.4184614847,"qual_num":740436.0307504868,"opt_qual_num":761632.0809435383,"cum":47075.45342605137,"optcum":34608.49763460461,"fdelta":{"batch_gen":192.27314615600005,"rag_qa":93.88505095,"ticket_summary":108.32329404000001,"field_extract":85.35374554,"intent_classify":126.98167834086402,"refund_decision":-12.412509564000004},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.14},"intent_classify":{"inp":979.6,"cache":0.12000000000000001,"retry":0.10500000000000001},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":20,"date":"2026-12-20","calls":869138,"cost":2133.2372202608,"opt":1561.69630752568,"succ":846462.0249804909,"opt_succ":847629.1346274234,"qual_num":823891.1147247098,"opt_qual_num":825237.9667384722,"cum":49208.69064631217,"optcum":36170.19394213029,"fdelta":{"batch_gen":187.81683320399998,"rag_qa":90.85500565000001,"ticket_summary":110.33226640800001,"field_extract":84.00325080000002,"intent_classify":110.67983738112,"refund_decision":-12.146280708000006},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.14},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":21,"date":"2026-12-21","calls":1177974,"cost":2975.3833754368,"opt":2180.68924258128,"succ":1148854.5426191764,"opt_succ":1149897.7389115165,"qual_num":1117978.2893661906,"opt_qual_num":1119317.3760241019,"cum":52184.07402174897,"optcum":38350.883184711565,"fdelta":{"batch_gen":267.639452808,"rag_qa":127.05453234999999,"ticket_summary":154.81488297600004,"field_extract":113.11867455000001,"intent_classify":149.11181050752,"refund_decision":-17.045220336},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":22,"date":"2026-12-22","calls":1195586,"cost":3026.3493523824,"opt":2217.5327791690397,"succ":1165996.1561905846,"opt_succ":1167064.8262475084,"qual_num":1134635.6885524425,"opt_qual_num":1136007.393268853,"cum":55210.42337413137,"optcum":40568.4159638806,"fdelta":{"batch_gen":276.837580656,"rag_qa":129.49174269999997,"ticket_summary":150.75973504799998,"field_extract":117.79944728999999,"intent_classify":151.26252414336,"refund_decision":-17.334456623999984},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":23,"date":"2026-12-23","calls":1223176,"cost":3084.6406996984,"opt":2263.3263185076403,"succ":1192928.572621114,"opt_succ":1194010.3027026202,"qual_num":1160848.9070350607,"opt_qual_num":1162239.397260309,"cum":58295.06407382977,"optcum":42831.742282388244,"fdelta":{"batch_gen":280.56151905599995,"rag_qa":134.30273249999993,"ticket_summary":150.84240880800007,"field_extract":118.98778300500001,"intent_classify":154.85825784576002,"refund_decision":-18.23832002399999},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":24,"date":"2026-12-24","calls":1259060,"cost":3100.5785289688,"opt":2271.42716748348,"succ":1228127.9440189234,"opt_succ":1229210.5771333436,"qual_num":1195297.4833838267,"opt_qual_num":1196688.0481845425,"cum":61395.64260279857,"optcum":45103.169449871726,"fdelta":{"batch_gen":280.44359434,"rag_qa":131.70450524999995,"ticket_summary":156.489026616,"field_extract":118.20765421500002,"intent_classify":160.24580447232,"refund_decision":-17.939223408000004},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4200.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":25,"date":"2026-12-25","calls":1252484,"cost":3197.32355688,"opt":2342.643141912,"succ":1221608.2029701092,"opt_succ":1222707.5028071306,"qual_num":1188863.3562057826,"opt_qual_num":1190274.1477624816,"cum":64592.96615967857,"optcum":47445.812591783724,"fdelta":{"batch_gen":283.98133582,"rag_qa":148.84475810000004,"ticket_summary":160.709522064,"field_extract":120.03097848000004,"intent_classify":158.938006752,"refund_decision":-17.82418624799999},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4830.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":26,"date":"2026-12-26","calls":897682,"cost":2295.9297506,"opt":1684.43341697,"succ":875467.1463704011,"opt_succ":876265.4287943742,"qual_num":851920.6294384546,"opt_qual_num":852945.1614425061,"cum":66888.89591027857,"optcum":49130.246008753726,"fdelta":{"batch_gen":197.69768309199998,"rag_qa":112.37594674999997,"ticket_summary":112.080816432,"field_extract":88.57183146000003,"intent_classify":113.71666656,"refund_decision":-12.94661066399999},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4830.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":27,"date":"2026-12-27","calls":909340,"cost":2307.8144490055997,"opt":1693.66287777876,"succ":886971.0826143068,"opt_succ":887758.3617321808,"qual_num":863222.0056676884,"opt_qual_num":864234.882869538,"cum":69196.71035928417,"optcum":50823.90888653249,"fdelta":{"batch_gen":207.09442098799997,"rag_qa":107.60213829999992,"ticket_summary":111.15073663200002,"field_extract":86.33727651500001,"intent_classify":115.57589481983996,"refund_decision":-13.608896028000004},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4830.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":28,"date":"2026-12-28","calls":1307003,"cost":3258.8800576832,"opt":2389.2179813667203,"succ":1274935.8752699597,"opt_succ":1276047.5425835538,"qual_num":1240891.8307842189,"opt_qual_num":1242319.8935278903,"cum":72455.59041696737,"optcum":53213.126867899206,"fdelta":{"batch_gen":285.092310776,"rag_qa":155.93247254999994,"ticket_summary":158.88656565600002,"field_extract":121.62147361000001,"intent_classify":166.60422162047996,"refund_decision":-18.47496789600001},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4830.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":29,"date":"2026-12-29","calls":1280227,"cost":3281.3890166111996,"opt":2407.36674933952,"succ":1248642.881717596,"opt_succ":1249760.772729096,"qual_num":1215133.6932261602,"opt_qual_num":1216569.8425940366,"cum":75736.97943357857,"optcum":55620.493617238724,"fdelta":{"batch_gen":288.83486886799994,"rag_qa":156.17763639999987,"ticket_summary":164.38023700800005,"field_extract":120.96229502000003,"intent_classify":162.31639699967997,"refund_decision":-18.649167024000008},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4830.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}},{"day":30,"date":"2026-12-30","calls":1282454,"cost":3289.9895632248,"opt":2414.05179838108,"succ":1250766.2430384185,"opt_succ":1251891.6132342154,"qual_num":1217160.4156808609,"opt_qual_num":1218605.6721578003,"cum":79026.96899680336,"optcum":58034.5454156198,"fdelta":{"batch_gen":287.45080509599995,"rag_qa":160.05618359999994,"ticket_summary":161.85868732799997,"field_extract":122.640479045,"intent_classify":162.48874707071997,"refund_decision":-18.557137296000008},"finp":{"batch_gen":{"inp":3200.0,"cache":0.1,"retry":0.04},"rag_qa":{"inp":4830.0,"cache":0.25,"retry":0.06},"ticket_summary":{"inp":2600.0,"cache":0.12,"retry":0.05},"field_extract":{"inp":1400.0,"cache":0.15,"retry":0.08},"intent_classify":{"inp":806.0,"cache":0.14,"retry":0.02},"refund_decision":{"inp":5200.0,"cache":0.18,"retry":0.04}}}],"summary":{"cost":79026.96899680336,"opt":58034.54541561982,"saving":20992.423581183546,"saving_rate":0.2656361979672115,"calls":31748277,"succ":30685841.239561953,"quality":0.9731270973272895,"opt_quality":0.9734228660651232,"unit_cost":2.575356118799091,"opt_unit_cost":1.8830327103628726,"forecast":{"avg":2704.2801772184225,"eom":76522.59561671477,"over_day":27},"forecast_opt":{"avg":1978.7584833577391,"eom":56159.709534931215,"over_day":null},"verdict":true},"alerts":[{"level":"critical","title":"预算超支预警（提前 6 天）","day":21,"metric":"近 7 日日均 ¥2,704 → 预测月底 ¥76,523","detail":"按 12/15–12/21 日均消耗线性外推，月底将达 ¥76,523，超预算 ¥8,523；预计 12/27 击穿预算线。若应用路由建议，预测月底降至 ¥56,160。","rule":"累计消耗 + 近 7 日日均 × 剩余天数 ≥ 月度预算","action":"应用路由建议 + 为批量生成与意图分类设功能级日配额"},{"level":"warn","title":"重试率异常抬升","day":17,"metric":"客服意图分类 重试率 2% → 10.5%","detail":"12/16–12/19 重试率从 2% 抬到 10.5%，4 天多花 ¥458；属于比例型指标，总量看板看不出来。","rule":"功能级重试率环比 > 2 倍基线","action":"检查限流与超时配置；失败重试计入单位有效任务成本"},{"level":"warn","title":"提示词膨胀 + 缓存命中率下降","day":16,"metric":"平均输入 token +58%，缓存命中 20% → 12%","detail":"12/16 起意图分类提示词模板变更，平均输入 token 从 620 涨到 980，且稳定前缀被破坏导致缓存命中率下滑；12/19 后未回滚，持续推高日均消耗。","rule":"功能级平均输入 token 环比 > 30% 或缓存命中率下降 > 5pp","action":"锁定提示词模板版本，稳定指令前置、易变数据后置"},{"level":"info","title":"解析失败引发重复调用","day":18,"metric":"结构化字段抽取 解析失败率抬升","detail":"12/18–12/20 字段抽取重试系数由 8% 抬到 14%，来自「请输出 JSON」自然语言格式要求导致的整轮重来。","rule":"结构化输出解析失败率 > 5%","action":"改用模式约束的结构化输出，并纳入每周偏差归因报告"}]}</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("mvp-data").textContent);
+const F = DATA.features, META = DATA.meta;
+const S = { tab:"overview", applied:new Set(), budget:META.budget, handled:new Set(), imported:null, sort:"cost" };
+const $ = id => document.getElementById(id);
+const y = n => "¥" + Math.round(n).toLocaleString("zh-CN");
+const y2 = n => "¥" + n.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num = n => Math.round(n).toLocaleString("zh-CN");
+const callsFmt = n => n>=10000 ? (n/1e4).toFixed(1)+"万" : num(n);
+const pct = (n,d=1) => (n*100).toFixed(d) + "%";
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = m => { const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200); };
+
+/* ---------- 计算层 ---------- */
+function rel(f){ return f.cost>0 ? (f.cost-f.opt)/f.cost : 0; }
+function activeDaily(){
+  if(S.imported){
+    // 导入数据：按内置评测矩阵的相对降幅，把功能级节省摊回每日
+    return S.imported.daily.map(r=>{
+      let cut=0; S.applied.forEach(fid=>{ const f=F.find(x=>x.id===fid); cut += (r.fcost[fid]||0)*rel(f); });
+      return Object.assign({},r,{cost:r.cost, eff:r.cost-cut, base:r.cost});
+    });
+  }
+  return DATA.daily.map(r=>{
+    let cut=0; S.applied.forEach(fid=>{ cut += (r.fdelta[fid]||0); });
+    return Object.assign({},r,{base:r.cost, eff:r.cost-cut});
+  });
+}
+function forecast(rows, at){
+  at = at==null ? META.warn_day-1 : at;
+  const w=7, from=Math.max(0,at-w+1), seg=rows.slice(from,at+1);
+  const avg=seg.reduce((a,r)=>a+r.eff,0)/Math.max(1,seg.length);
+  const base=rows.slice(0,at+1).reduce((a,r)=>a+r.eff,0);
+  const eom=base+avg*(rows.length-at-1);
+  let c=base, over=null;
+  for(let i=at+1;i<rows.length;i++){ c+=avg; if(c>=S.budget && over===null) over=i+1; }
+  return {avg,eom,over,base};
+}
+function model(){
+  const rows=activeDaily(), fc=forecast(rows);
+  let cost=0, eff=0, calls=0;
+  rows.forEach(r=>{cost+=r.base; eff+=r.eff; calls+=(r.calls||0);});
+  const feats=F.map(f=>{
+    let c=0,e=0,calls=0,succ=f.succ,optSucc=f.opt_succ,quality=f.quality;
+    if(S.imported){
+      c=S.imported.fcost[f.id]||0; calls=S.imported.fcalls[f.id]||0;
+      succ=S.imported.fsucc[f.id]||0; optSucc=succ;
+      quality=S.imported.fquality[f.id]!=null?S.imported.fquality[f.id]:f.quality;
+      e=c*(S.applied.has(f.id)?1-rel(f):1);
+    }else{
+      c=f.cost; e=S.applied.has(f.id)?f.opt:f.cost; calls=f.calls;
+    }
+    const oq=S.imported?quality+(f.opt_quality-f.quality):f.opt_quality;
+    return Object.assign({},f,{cost:c, eff:e, calls:calls, saving:c-e, quality:quality,
+      unit_cost:succ>0?c/succ*1000:0, opt_unit_cost:optSucc>0?e/optSucc*1000:0,
+      eff_quality:S.applied.has(f.id)?oq:quality});
+  });
+  const quality = S.imported ? S.imported.quality : DATA.summary.quality;
+  const denom = F.reduce((a,f)=>a+(f.opt_succ||1),0);
+  const delta = F.filter(f=>S.applied.has(f.id))
+      .reduce((a,f)=>a+(f.opt_quality-f.quality)*(f.opt_succ||1),0) / Math.max(1,denom);
+  const effQuality = quality + delta;
+  const potential = feats.reduce((a,f)=>a+f.cost*rel(f),0);
+  return {rows, fc, cost, eff, calls, feats, quality, effQuality, potential,
+          saving:cost-eff, savingRate:cost>0?1-eff/cost:0};
+}
+function curvePath(vals, W,H,pad,maxY){
+  const n=vals.length, x=i=>pad.l+(W-pad.l-pad.r)*i/Math.max(1,n-1), yy=v=>H-pad.b-(H-pad.t-pad.b)*v/maxY;
+  return vals.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+","+yy(v).toFixed(1)).join(" ");
+}
+function budgetChart(m, tall){
+  const W=760,H=tall?300:250,pad={l:56,r:16,t:14,b:28};
+  const maxY=Math.max(S.budget*1.28, m.cost, m.fc.eom)*1.04;
+  const x=i=>pad.l+(W-pad.l-pad.r)*i/(m.rows.length-1), yy=v=>H-pad.b-(H-pad.t-pad.b)*v/maxY;
+  const cum=[],eff=[]; let a=0,b=0;
+  m.rows.forEach(r=>{a+=r.base;b+=r.eff;cum.push(a);eff.push(b);});
+  const at=META.warn_day-1;
+  const predX=[at],predY=[eff[at]]; let c=eff[at];
+  for(let i=at+1;i<m.rows.length;i++){c+=m.fc.avg;predX.push(i);predY.push(c);}
+  let g="";
+  for(let k=0;k<=4;k++){const v=maxY*k/4;
+    g+=`<line x1="${pad.l}" y1="${yy(v)}" x2="${W-pad.r}" y2="${yy(v)}" stroke="#eef2f6"/>`+
+       `<text x="${pad.l-8}" y="${yy(v)+4}" text-anchor="end" font-size="10" fill="#8a99ad">${Math.round(v/1000)}k</text>`;}
+  [1,6,11,16,21,26,30].forEach(d=>{g+=`<text x="${x(d-1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#8a99ad">12/${String(d).padStart(2,"0")}</text>`;});
+  const bl=yy(S.budget);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g}
+    <line x1="${pad.l}" y1="${bl}" x2="${W-pad.r}" y2="${bl}" stroke="#d24a4a" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="${pad.l+6}" y="${bl-6}" font-size="10.5" fill="#d24a4a" font-weight="700">预算 ${y(S.budget)}</text>
+    <path d="${curvePath(cum,W,H,pad,maxY)}" fill="none" stroke="#93a7bf" stroke-width="2"/>
+    <path d="${curvePath(eff,W,H,pad,maxY)}" fill="none" stroke="#0d9b8a" stroke-width="2.6"/>
+    <line x1="${x(at)}" y1="${pad.t}" x2="${x(at)}" y2="${H-pad.b}" stroke="#e07a2b" stroke-width="1" stroke-dasharray="3 3"/>
+    <circle cx="${x(at)}" cy="${yy(eff[at])}" r="4.5" fill="#e07a2b" stroke="#fff" stroke-width="2"/>
+    <text x="${x(at)+6}" y="${pad.t+11}" font-size="10.5" fill="#b45d18" font-weight="700">12/21 预警点</text>
+    <polyline points="${predY.map((v,i)=>x(predX[i])+","+yy(v)).join(" ")}" fill="none" stroke="#e07a2b" stroke-width="1.8" stroke-dasharray="5 4"/>
+    ${m.fc.over?`<circle cx="${x(m.rows.findIndex((r,i)=> i>at && eff[at]+m.fc.avg*(i-at)>=S.budget))}" cy="${bl}" r="4" fill="#d24a4a"/>`:""}
+  </svg>
+  <div class="legend"><span><i style="background:#93a7bf"></i>基线累计（未优化）</span><span><i style="background:#0d9b8a"></i>当前策略累计</span><span><i style="background:#e07a2b"></i>近 7 日日均外推</span><span><i style="background:#d24a4a"></i>月度预算线</span></div>`;
+}
+function barsChart(feats){
+  const max=Math.max(...feats.map(f=>f.cost),1), W=520, rh=38, H=feats.length*rh+14;
+  return `<svg viewBox="0 0 ${W} ${H}">`+feats.map((f,i)=>{
+    const yy=i*rh+10, w=(W-190)*f.cost/max, we=(W-190)*f.eff/max;
+    return `<text x="0" y="${yy+12}" font-size="11.5" fill="#4a5c72" font-weight="600">${esc(f.name)}</text>
+      <rect x="0" y="${yy+17}" width="${W-190}" height="7" rx="4" fill="#eef2f6"/>
+      <rect x="0" y="${yy+17}" width="${w}" height="7" rx="4" fill="#7f9ec4"/>
+      <rect x="0" y="${yy+25}" width="${we}" height="4" rx="2" fill="${S.applied.has(f.id)?'#0d9b8a':'#c9e9e3'}"/>
+      <text x="${W-4}" y="${yy+16}" text-anchor="end" font-size="11" fill="#16263a" font-weight="700">${y(f.cost)}</text>
+      <text x="${W-4}" y="${yy+30}" text-anchor="end" font-size="10" fill="#8a99ad">${f.saving>0?"↓ "+y(f.saving):"—"}</text>`;
+  }).join("")+`</svg><div class="legend"><span><i style="background:#7f9ec4"></i>基线月度成本</span><span><i style="background:#0d9b8a"></i>应用建议后</span></div>`;
+}
+function pareto(m){
+  const W=680,H=250,pad={l:52,r:18,t:18,b:34};
+  const maxC=Math.max(...m.feats.map(f=>f.cost))*1.15, minQ=0.90, maxQ=1.0;
+  const x=v=>pad.l+(W-pad.l-pad.r)*v/maxC, yy=v=>H-pad.b-(H-pad.t-pad.b)*(v-minQ)/(maxQ-minQ);
+  let g="";
+  for(let q=0.90;q<=1.001;q+=0.025){g+=`<line x1="${pad.l}" y1="${yy(q)}" x2="${W-pad.r}" y2="${yy(q)}" stroke="#eef2f6"/><text x="${pad.l-7}" y="${yy(q)+4}" text-anchor="end" font-size="10" fill="#8a99ad">${(q*100).toFixed(1)}%</text>`;}
+  m.feats.forEach(f=>{
+    g+=`<circle cx="${x(f.cost)}" cy="${yy(f.quality)}" r="6" fill="#7f9ec4" opacity=".9"/>`;
+    if(f.saving>0) g+=`<circle cx="${x(f.eff)}" cy="${yy(f.eff_quality)}" r="6" fill="#0d9b8a"/><line x1="${x(f.cost)}" y1="${yy(f.quality)}" x2="${x(f.eff)}" y2="${yy(f.eff_quality)}" stroke="#0d9b8a" stroke-width="1" stroke-dasharray="3 2" opacity=".5"/>`;
+    if(!S.imported) g+=`<text x="${x(f.cost)+9}" y="${yy(f.quality)+4}" font-size="10" fill="#64748b">${esc(f.name)}</text>`;
+  });
+  g+=`<text x="${W-pad.r}" y="${H-8}" text-anchor="end" font-size="10.5" fill="#8a99ad">月度成本 →　｜　纵轴：线上质量通过率</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg><div class="legend"><span><i style="background:#7f9ec4"></i>基线（成本, 质量）</span><span><i style="background:#0d9b8a"></i>应用建议后</span><span>箭头向左上 = 更省钱且不降质</span></div>`;
+}
+
+/* ---------- 页面 ---------- */
+function head(t,sub,right){return `<div class="page-head"><div><h2>${t}</h2><p>${sub}</p></div><div class="right">${right||""}</div></div>`;}
+function pageOverview(m){
+  const gap=S.budget-m.cost, over=m.fc.eom>S.budget;
+  return head("总览","把每一次调用折算成「某个功能花了多少钱、办成了多少事」",
+      `<button class="btn sm" data-go="routing">查看路由建议 →</button>`)+
+  `<div class="kpis">
+    <div class="kpi"><div class="lbl">当月已花（30 天回放）</div><div class="val">${y(m.cost)}</div><div class="note">${callsFmt(m.calls)}次调用 · ${F.length} 个功能</div></div>
+    <div class="kpi ${over?"red":"teal"}"><div class="lbl">预测月底 / 预算</div><div class="val">${y(m.fc.eom)}</div><div class="note ${over?"up":"good"}">${over?"超预算 "+y(m.fc.eom-S.budget):"低于预算 "+y(S.budget-m.fc.eom)}${m.fc.over?" · 预计 12/"+String(m.fc.over).padStart(2,"0")+" 击穿":""}</div></div>
+    <div class="kpi teal"><div class="lbl">全部建议可省（潜力）</div><div class="val">${y(m.potential)}</div><div class="note good">已应用 ${S.applied.size}/${F.length} 条，已实现 ${y(m.saving)}（−${pct(m.savingRate)}）</div></div>
+    <div class="kpi orange"><div class="lbl">单位有效任务成本</div><div class="val">${y2(DATA.summary.unit_cost)}</div><div class="note">¥/千次成功结果 → ${y2(DATA.summary.opt_unit_cost)}</div></div>
+    <div class="kpi"><div class="lbl">线上质量通过率</div><div class="val">${pct(m.quality,2)}</div><div class="note good">优化后 ${pct(m.effQuality,2)} · 未下降</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>日累计成本与预算预测</h3><p class="sub">第 21 天用近 7 日日均外推剩余 9 天，提前预警超支；应用建议后曲线整体下移</p>${budgetChart(m)}</div>
+    <div class="card"><h3>成本按功能分布</h3><p class="sub">差异点：按功能归因，而不是按项目 / 按平台账单</p>${barsChart(m.feats)}</div>
+  </div>
+  <div class="card"><h3>这一个月告诉我们什么</h3><div class="sub">单位经济学视角下的三条结论</div>
+    <div class="insight"><div class="n">1</div><div><b>钱不是被「最贵的模型」花掉的，是被「用错档位的功能」花掉的。</b> 订单确认后批量生成与 RAG 问答合计占 ${pct((m.feats[0].cost+m.feats[1].cost)/m.cost,0)} 成本，但前者是可延迟任务，后者只有 25% 请求需分流评估、其余仍需旗舰档；而全月 ${callsFmt(m.calls)}次调用里绝大部分来自意图分类这类高频简单任务（意图分类），正是「单价在跌、总支出在涨」的典型结构。</div></div>
+    <div class="insight"><div class="n">2</div><div><b>比例型异常比总量更早报警。</b> 12/16 起提示词膨胀 58%、缓存命中率下滑 8pp、意图分类重试率 2%→10.5%，这三项在月底账单上只表现为「总额变高」，无法定位。</div></div>
+    <div class="insight"><div class="n">3</div><div><b>不是所有功能都该降级。</b> 复杂退款决策对 12% 高争议单据给出升级建议，单次更贵，但减少人工复核与返工，整体质量从 ${pct(F[5].quality,1)} 升到 ${pct(F[5].opt_quality,1)}。</div></div>
+  </div>`;
+}
+function pageAttribution(m){
+  let fs=[...m.feats].sort((a,b)=>S.sort==="unit"?b.unit_cost-a.unit_cost:S.sort==="calls"?b.calls-a.calls:b.cost-a.cost);
+  const tot=m.feats.reduce((a,f)=>a+f.cost,0);
+  return head("功能归因","以「功能」为最小度量单元：token、成本、质量、重试、缓存命中放进同一张表",
+      `<button class="btn sm" id="sortBtn">排序：${S.sort==="cost"?"月度成本":S.sort==="unit"?"单位成本":"调用量"}</button>
+       <button class="btn sm" id="btnExportAttr">导出归因表 CSV</button>`)+
+  `<div class="card" style="padding:18px 20px 8px">
+    <table><thead><tr><th>功能</th><th>场景</th><th>当前模型</th><th>调用数</th><th>输入 token</th><th>输出 token</th>
+      <th>月度成本</th><th>占比</th><th>¥/千次成功结果</th><th>质量通过率</th><th>重试率</th><th>缓存命中</th><th>可省</th></tr></thead><tbody>
+    ${fs.map(f=>`<tr>
+      <td><b>${esc(f.name)}</b><div class="mono">${f.id}</div></td>
+      <td><span class="tag t-gray">${esc(f.scene)}</span></td>
+      <td class="mono">${esc(f.cur)}</td><td>${callsFmt(f.calls)}</td>
+      <td>${(f.inp_tokens/1e8).toFixed(2)}亿</td><td>${(f.out_tokens/1e8).toFixed(2)}亿</td>
+      <td><b>${y(f.cost)}</b><div class="bar-wrap"><div class="bar" style="width:${(f.cost/tot*100).toFixed(1)}%"></div></div></td>
+      <td>${pct(f.cost/tot,1)}</td>
+      <td>${y2(f.unit_cost)}<div style="color:#0d9b8a;font-size:11px">→ ${y2(f.opt_unit_cost)}</div></td>
+      <td>${pct(f.quality,1)}<div style="color:#0d9b8a;font-size:11px">→ ${pct(f.eff_quality,1)}</div></td>
+      <td>${pct(f.retry,1)}</td><td>${pct(f.cache,0)}</td>
+      <td><span class="tag ${f.saving>0?"t-teal":"t-gray"}">${f.saving>0?"−"+y(f.saving):"—"}</span></td></tr>`).join("")}
+    </tbody><tfoot><tr style="font-weight:700;background:#f8fafc"><td>合计</td><td></td><td></td><td>${callsFmt(m.calls)}</td>
+      <td>${(m.feats.reduce((a,f)=>a+f.inp_tokens,0)/1e8).toFixed(2)}亿</td><td>${(m.feats.reduce((a,f)=>a+f.out_tokens,0)/1e8).toFixed(2)}亿</td>
+      <td>${y(m.cost)}</td><td>100%</td><td>${y2(DATA.summary.unit_cost)}</td><td>${pct(m.quality,2)}</td><td></td><td></td><td>−${y(m.saving)}</td></tr></tfoot></table>
+  </div>
+  <div class="callout"><b>为什么按功能而不是按项目：</b>项目口径只能回答「这个月 AI 花了多少钱」，功能口径才能回答「哪个功能该用哪个模型、什么路由阈值、这次调用是不是浪费、预算会超在哪」。每次调用必须携带功能标识、模型档位、输入/输出/缓存命中 token、重试与结果状态，否则归因无从谈起。</div>
+  <div class="card"><h3>单位经济学口径</h3><div class="formula"><span class="k">单次调用成本</span> = (输入−缓存命中)×单价_in + 缓存命中×单价_cache + 输出×单价_out
+<span class="k">单位有效任务成本</span> = 功能总成本 / 成功业务结果数 × 1000   ← 把重试与失败算进成本，而非只看 token 单价
+<span class="k">质量门禁</span> = 线上抽检通过率 ≥ 该功能基线；5% 影子流量持续回归，可一键回滚
+<span class="k">预算预测</span> = 累计消耗 + 近 7 日日均 × 剩余天数</div></div>`;
+}
+function pageRouting(m){
+  const allOn=S.applied.size===F.length;
+  return head("路由建议","基于一个月真实回放的评测矩阵：给出降级 / 升级建议、灰度比例、质量门禁与回滚路径",
+      `<button class="btn sm ${allOn?"":"primary"}" id="btnApplyAll">${allOn?"撤销全部建议":"一键应用全部建议"}</button>`)+
+  `<div class="callout">当前已应用 <b>${S.applied.size}/${F.length}</b> 条建议 · 已实现月省 <b>${y(m.saving)}（−${pct(m.savingRate)}）</b>，全部潜力 <b>${y(m.potential)}</b> · 质量通过率 <b>${pct(m.quality,2)} → ${pct(m.effQuality,2)}</b>。每条建议都带 5% 影子流量与质量门禁，不是「把模型一换了之」。</div>`+
+  F.map(f=>{
+    const on=S.applied.has(f.id), s=f.sug, cut=f.cost*rel(f);
+    return `<div class="sug-card ${on?"applied":""}">
+      <div class="sug-top"><h4>${esc(f.name)}</h4><span class="tag ${s.kind==="upgrade"?"t-orange":"t-teal"}">${s.kind==="upgrade"?"升级建议":"降级建议"}</span>
+        <span class="tag t-gray">${esc(f.scene)}</span><span class="tag t-blue">灰度 ${pct(s.coverage,0)} 流量</span>
+        <label class="switch" style="margin-left:auto"><input type="checkbox" data-sug="${f.id}" ${on?"checked":""}><span class="track"></span>${on?"已应用":"应用建议"}</label></div>
+      <div class="flow"><span class="node">${esc(f.cur)}</span><span class="arrow">→</span><span class="node to">${esc(s.model)}</span>
+        <span style="color:var(--ink3)">${esc(s.label)}</span></div>
+      <div class="sug-meta">
+        <div><small>当前月成本</small><b>${y(f.cost)}</b></div>
+        <div><small>预计节省 / 增加</small><b style="color:${s.kind==="upgrade"?"var(--orange)":"var(--teal)"}">${s.kind==="upgrade"?"+":"−"}${y(Math.abs(cut))}</b></div>
+        <div><small>¥/千次调用</small><b>${y2(s.unit_base*1000)} → ${y2(s.unit_new*1000)}</b></div>
+        <div><small>质量通过率</small><b>${pct(f.quality,1)} → ${pct(f.opt_quality,1)}</b></div>
+      </div>
+      <div class="reason"><b>质量门禁：</b>${esc(s.gate)}　｜　<b>为什么敢动：</b>${esc(s.reason)}</div>
+      <div class="actions">${s.actions.map(a=>`<span>${esc(a)}</span>`).join("")}</div>
+    </div>`;}).join("")+
+  `<div class="card"><h3>应用前后对比</h3><p class="sub">成本—质量帕累托视角：理想方向是「向左上」</p>${pareto(m)}</div>`;
+}
+function pageAlerts(m){
+  return head("告警与预算","把成本约束前置到调用之前：比例型告警 + 功能级配额 + 月底预测",
+      `<button class="btn sm" data-go="verify">查看验证结论 →</button>`)+
+  `<div class="grid2eq">
+    <div class="card"><h3>月底预算预测（第 21 天视角）</h3><p class="sub">近 7 日日均 ${y(m.fc.avg)}，剩余 9 天线性外推</p>
+      <div class="kpis" style="grid-template-columns:repeat(2,1fr);margin-bottom:6px">
+        <div class="kpi ${m.fc.eom>S.budget?"red":"teal"}"><div class="lbl">预测月底</div><div class="val" style="font-size:21px">${y(m.fc.eom)}</div><div class="note">月预算 ${y(S.budget)}</div></div>
+        <div class="kpi orange"><div class="lbl">预计击穿预算</div><div class="val" style="font-size:21px">${m.fc.over?"12/"+String(m.fc.over).padStart(2,"0"):"不会"}</div><div class="note">${m.fc.over?"提前 "+(m.fc.over-META.warn_day)+" 天预警":"当前策略下可控"}</div></div>
+      </div>
+      <p class="sub" style="margin-top:12px">应用全部建议后预测月底降至 <b style="color:var(--teal)">${y(DATA.summary.forecast_opt.eom)}</b>（演示回放口径）</p>
+    </div>
+    <div class="card"><h3>预算线与预测曲线</h3><p class="sub">可在顶栏调整月预算，预测与告警会实时重算</p>${budgetChart(m,true)}</div>
+  </div>
+  <div class="card"><h3>异常消耗告警</h3><p class="sub">总量看板看不见的比例型信号，才是成本失控的最早证据</p>
+    ${DATA.alerts.map((a,i)=>`<div class="alert ${a.level} ${S.handled.has(i)?"done":""}">
+      <div class="ah"><span class="tag ${a.level==="critical"?"t-red":a.level==="warn"?"t-orange":"t-blue"}">${a.level==="critical"?"严重":a.level==="warn"?"警告":"提示"}</span>
+        <b>${esc(a.title)}</b><span class="tag t-gray">12/${String(a.day).padStart(2,"0")} 触发</span>
+        ${S.handled.has(i)?'<span class="tag t-teal">已处理</span>':""}</div>
+      <div class="metric">${esc(a.metric)}</div><div class="detail">${esc(a.detail)}</div>
+      <div class="rule">触发规则：${esc(a.rule)}</div>
+      <div class="afoot"><span class="act"><b>建议动作：</b>${esc(a.action)}</span>
+        <button class="btn sm" data-handle="${i}" style="margin-left:auto">${S.handled.has(i)?"撤销标记":"标记已处理"}</button></div>
+    </div>`).join("")}
+  </div>`;
+}
+function pageVerify(m){
+  const pass=DATA.summary.saving_rate>=0.15, qok=DATA.summary.opt_quality>=DATA.summary.quality,
+        wok=DATA.summary.forecast.eom>META.budget;
+  const verdict=pass&&qok&&wok;
+  return head("最小验证结论","接入一个月真实调用，检验两件事：质量不降前提下能否省 15%+，以及能否提前预警一次超支")+
+  `<div class="verdict ${verdict?"":"fail"}">
+    <div><div class="big">${verdict?"PASS":"NOT YET"}</div><div class="txt" style="margin-top:6px;opacity:.85;font-size:11.5px">判定口径见下表</div></div>
+    <div class="txt">回放 30 天、${callsFmt(DATA.summary.calls)}次调用、${F.length} 个功能：应用建议后成本 <b>${y(DATA.summary.cost)} → ${y(DATA.summary.opt)}</b>（−${pct(DATA.summary.saving_rate)}），线上质量通过率 <b>${pct(DATA.summary.quality,2)} → ${pct(DATA.summary.opt_quality,2)}</b>；第 21 天提前 ${DATA.summary.forecast.over_day?DATA.summary.forecast.over_day-META.warn_day:0} 天预警月底超支。</div>
+    <div class="chk"><div><b>−${pct(DATA.summary.saving_rate)}</b>成本降幅</div><div><b>${pct(DATA.summary.quality,2)}</b>质量未降</div><div><b>1 次</b>超支预警</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>三项判定</h3><table><thead><tr><th>判定项</th><th>门槛</th><th>实测</th><th>结果</th></tr></thead><tbody>
+      <tr><td>成本降幅</td><td>≥ 15%</td><td>${pct(DATA.summary.saving_rate)}</td><td><span class="tag ${pass?"t-teal":"t-red"}">${pass?"PASS":"FAIL"}</span></td></tr>
+      <tr><td>线上质量指标</td><td>不低于基线 ${pct(DATA.summary.quality,2)}</td><td>${pct(DATA.summary.opt_quality,2)}</td><td><span class="tag ${qok?"t-teal":"t-red"}">${qok?"PASS":"FAIL"}</span></td></tr>
+      <tr><td>提前预警超支</td><td>≥ 1 次，且在月底前</td><td>12/21 预警，预计 12/${String(DATA.summary.forecast.over_day||28).padStart(2,"0")} 击穿</td><td><span class="tag ${wok?"t-teal":"t-red"}">${wok?"PASS":"FAIL"}</span></td></tr>
+      <tr><td>单位有效任务成本</td><td>下降</td><td>${y2(DATA.summary.unit_cost)} → ${y2(DATA.summary.opt_unit_cost)} /千次成功结果</td><td><span class="tag t-teal">PASS</span></td></tr>
+    </tbody></table>
+    <div class="callout" style="margin:14px 0 0">这是<b>演示回放集</b>上的验证结果（默认预算 ${y(META.budget)}、完整 30 天回放，判定不随顶栏预算与建议开关变化），不等于真实客户账单。正式验证需在客户环境接入一个月真实调用：先跑 2 周只观测不改路由建立基线，再用 5% 影子流量灰度，最后以功能级线上质量指标做验收。</div></div>
+    <div class="card"><h3>成本—质量帕累托</h3><p class="sub">每个点是一个功能；箭头向左上即「更省钱且不降质」</p>${pareto(m)}</div>
+  </div>`;
+}
+function pageSpec(){
+  return head("方案与口径","MVP 范围、数据契约、指标定义、验证设计、不成立条件与落地排期")+
+  `<div class="spec-grid">
+    <div class="spec-box"><h4>产品定义 / 不做什么</h4>
+      <p>按<b>功能</b>而非按项目统计 token 与质量，给出降级/升级路由建议、异常消耗告警、预算预测。卖的是「省下的钱」，不是「更多算力」。</p>
+      <ul><li>不做资源调度与 GPU 利用率优化（云厂商与调度平台的地盘）</li><li>不做模型网关的「一个接口调所有模型」（已有方案）</li><li>不做训练成本核算，只管推理 COGS</li><li>不做代调用、不碰密钥托管，只读取账单与调用日志</li></ul></div>
+    <div class="spec-box"><h4>首个场景与用户</h4>
+      <p>月消耗数千到数十万元、没有专职 MLOps 的小团队：几个 AI 平台账号年费十几万，只能订单确认后才批量生成；账单只有一个总额，说不清钱花在哪个功能。</p>
+      <ul><li>买家：技术负责人 / 创始人，一人兼运维与财务</li><li>切入点：一次「30 天账单体检」，输出可执行的路由与预算清单</li><li>定价锚：按省下金额的分成或固定低月费，须显著小于节省额</li></ul></div>
+    <div class="spec-box"><h4>MVP 范围（P0 四件事）</h4><ul>
+      <li><b>统一埋点契约</b>：功能标识 + 模型档位 + 输入/输出/缓存 token + 重试 + 结果状态 + 成本</li>
+      <li><b>按功能归因</b>：成本、单位有效任务成本、质量、重试率、缓存命中率一张表</li>
+      <li><b>路由建议</b>：降级/升级 + 灰度比例 + 质量门禁 + 5% 影子流量 + 可回滚</li>
+      <li><b>预算治理</b>：月底预测、比例型告警、功能级配额建议</li>
+      <li>P1 再做：自动执行路由、语义缓存、跨团队 Benchmark</li></ul></div>
+    <div class="spec-box"><h4>数据契约（CSV 字段）</h4>
+      <p><span class="mono">ts, feature, model, in_tokens, out_tokens, cache_hit_tokens, latency_ms, retry, parse_failed, pass, cost_yuan</span></p>
+      <p>顶栏「导入调用明细 CSV」按此契约重算归因与预算预测；本目录附带 <b>调用明细样例_接入契约.csv</b>（2000 条抽样，仅用于验证字段，不代表完整账单量级）。</p>
+      <ul><li><span class="mono">feature</span> 是核心：没有它就没法回答「哪个功能该用哪个模型」</li><li><span class="mono">pass</span> 是质量门禁的锚：抽检通过 / 结构化解析成功 / 用户采纳</li><li>价格表可在 <span class="mono">PRICES</span> 中按实际账单校准，避免用挂牌价估算</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>核心公式</h3><div class="formula"><span class="k">cost</span>        = (in_tokens − cache_hit_tokens) × p_in / 1e6 + cache_hit_tokens × p_cache / 1e6 + out_tokens × p_out / 1e6
+<span class="k">unit_cost</span>   = Σcost(feature) / Σ成功结果数(feature) × 1000          # ¥/千次成功业务结果
+<span class="k">opt_cost</span>     = Σ calls × [ (1−coverage) × unit(基线) + coverage × unit(建议) ]
+<span class="k">opt_quality</span>  = (1−coverage) × quality(基线) + coverage × quality(建议)   # 门禁：≥ 基线
+<span class="k">forecast_eom</span> = cum(至第 21 天) + avg(近 7 日日均) × 剩余天数            # 击穿预算日 = 首次 cum ≥ budget</div>
+    <p class="sub" style="margin-top:10px">为何用「单位有效任务成本」而非 token 单价：单次便宜但平均尝试次数从 1.0 升到 1.3，收益会被重试与人工返工吃掉；把任务成功率、平均轮次、输出长度一起计入，才是可比口径。</p></div>
+  <div class="spec-grid">
+    <div class="spec-box"><h4>最小验证设计</h4><ul>
+      <li>接入 1 个月真实调用（首个客户，只读账单与日志）</li>
+      <li>第 1–2 周：只观测不改路由，建立功能级成本与质量基线</li>
+      <li>第 3–4 周：5% 影子流量 + 灰度应用建议，保留一键回滚</li>
+      <li>验收：线上质量指标不降 + 成本降 ≥15%，<b>或</b>提前预警一次超支</li>
+      <li>反证：若客户看板只有总额、无法定位功能，先补埋点契约再谈优化</li></ul></div>
+    <div class="spec-box"><h4>最大风险与不成立条件</h4><ul>
+      <li><b>云与模型平台把路由/成本工具免费附赠</b>：应对是跨平台中立、按功能与业务结果归因、把预算治理做成财务口径，而不是比拼调度能力</li>
+      <li><b>模型价格持续快速下降、质量差异收窄</b>：优化空间压缩，则重心从「选模型」转向「减量 / 缓存 / 批处理 / 预算熔断」</li>
+      <li><b>团队调用量太小</b>：省的钱不足以付费，需设置月耗门槛与免费体检额度，超出该范围不做付费转化</li>
+      <li><b>质量指标拿不到</b>：没有人工抽检或采纳反馈，就无法证明「质量不降」，产品退化为看板</li></ul></div>
+    <div class="spec-box"><h4>两周落地排期</h4><ul>
+      <li>D1–D3：定埋点契约 + 价格表校准 + 导入通道（本原型已含）</li>
+      <li>D4–D7：功能归因表、单位经济学指标、日累计与预算预测</li>
+      <li>D8–D10：评测矩阵 → 路由建议卡、灰度比例、质量门禁、影子流量</li>
+      <li>D11–D12：比例型告警、功能级配额建议、导出与体检报告</li>
+      <li>D13–D14：接首个客户一个月真实数据，跑最小验证</li></ul></div>
+    <div class="spec-box"><h4>关于这份原型</h4>
+      <p>单文件 HTML，离线可运行，无外部依赖。图表为原生 SVG 手绘，所有数字来自同一份回放数据，可在「功能归因」导出核对。</p>
+      <ul><li>顶栏可调月预算，预测、告警、击穿日实时重算</li><li>「路由建议」页可逐条开关或一键应用，KPI 与帕累托图联动</li><li>导入 CSV 后按契约重算归因与预测；建议幅度沿用内置评测矩阵</li><li>价格表为公开价目量级，接入时务必以实际账单校准</li></ul>
+      <p style="margin-top:8px;color:var(--ink3)">${esc(META.price_note)}</p></div>
+  </div>`;
+}
+
+function render(){
+  const m=model();
+  $("srcLabel").textContent=S.imported?"导入明细":"演示回放集";
+  $("tbCalls").textContent=F.length+" / "+callsFmt(m.calls)+"次";
+  $("budgetInput").value=S.budget;
+  const map={overview:pageOverview,attribution:pageAttribution,routing:pageRouting,
+             alerts:pageAlerts,verify:pageVerify,spec:pageSpec};
+  $("main").innerHTML=map[S.tab](m);
+  document.querySelectorAll(".navitem").forEach(n=>n.classList.toggle("on",n.dataset.tab===S.tab));
+}
+function bind(){
+  document.querySelectorAll(".navitem").forEach(n=>n.onclick=()=>{S.tab=n.dataset.tab;render();window.scrollTo(0,0);});
+  $("budgetInput").onchange=e=>{const v=+e.target.value;if(v>0){S.budget=v;render();toast("月预算已更新为 "+y(v));}};
+  $("btnImport").onclick=()=>$("fileInput").click();
+  $("fileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+    rd.onload=()=>{try{loadCSV(rd.result);toast("已导入 "+f.name+"，按契约重算归因与预算");}catch(err){toast("导入失败："+err.message);} e.target.value="";};
+    rd.readAsText(f,"utf-8");};
+  $("btnReset").onclick=()=>{S.imported=null;S.applied.clear();render();toast("已恢复演示回放数据");};
+  $("main").addEventListener("click",e=>{
+    const go=e.target.closest("[data-go]"); if(go){S.tab=go.dataset.go;render();window.scrollTo(0,0);return;}
+    const h=e.target.closest("[data-handle]"); if(h){const i=+h.dataset.handle;S.handled.has(i)?S.handled.delete(i):S.handled.add(i);render();return;}
+    if(e.target.id==="btnApplyAll"){S.applied.size===F.length?S.applied.clear():F.forEach(f=>S.applied.add(f.id));render();
+      toast(S.applied.size?"已应用全部建议，质量门禁与影子流量保持开启":"已撤销全部建议，回到基线");return;}
+    if(e.target.id==="sortBtn"){S.sort=S.sort==="cost"?"unit":S.sort==="unit"?"calls":"cost";render();return;}
+    if(e.target.id==="btnExportAttr"){exportAttr();return;}
+  });
+  $("main").addEventListener("change",e=>{
+    const s=e.target.closest("[data-sug]"); if(s){const id=s.dataset.sug;e.target.checked?S.applied.add(id):S.applied.delete(id);render();}
+  });
+}
+function download(name,text){const b=new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+function exportAttr(){
+  const m=model(), hdr=["feature","name","scene","current_model","calls","in_tokens","out_tokens","cost_yuan",
+    "share","unit_cost_per_1k_success","quality_pass_rate","retry_rate","cache_hit_rate","suggestion","suggested_model","coverage","saving_yuan"];
+  const rows=m.feats.map(f=>[f.id,f.name,f.scene,f.cur,f.calls,f.inp_tokens,f.out_tokens,f.cost.toFixed(2),
+    pct(f.cost/m.cost,2),f.unit_cost.toFixed(3),pct(f.quality,2),pct(f.retry,2),pct(f.cache,1),
+    f.sug.label,f.sug.model,pct(f.sug.coverage,0),f.saving.toFixed(2)]);
+  download("功能归因与路由建议清单.csv",[hdr.join(",")].concat(rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(","))).join("\n"));
+  toast("归因表与建议清单已导出");
+}
+function loadCSV(text){
+  const lines=text.replace(/^\ufeff/,"").trim().split(/\r?\n/);
+  const head=lines[0].split(",").map(s=>s.trim().replace(/^"|"$/g,""));
+  const need=["ts","feature","cost_yuan","pass"];
+  need.forEach(k=>{if(head.indexOf(k)<0)throw new Error("缺少字段 "+k);});
+  const ix=Object.fromEntries(head.map((h,i)=>[h,i]));
+  const byDay={},fcost={},fcalls={},fpass={},ftot={};
+  let total=0,calls=0;
+  for(let i=1;i<lines.length;i++){
+    const c=lines[i].split(","); if(c.length<head.length)continue;
+    const day=c[ix.ts].slice(0,10), fid=c[ix.feature]||"unknown";
+    const cost=parseFloat(c[ix.cost_yuan])||0;
+    total+=cost;calls++;
+    if(!byDay[day])byDay[day]={cost:0,calls:0,fcost:{}};
+    byDay[day].cost+=cost;byDay[day].calls++;
+    byDay[day].fcost[fid]=(byDay[day].fcost[fid]||0)+cost;
+    fcost[fid]=(fcost[fid]||0)+cost;fcalls[fid]=(fcalls[fid]||0)+1;
+    ftot[fid]=(ftot[fid]||0)+1;fpass[fid]=(fpass[fid]||0)+(parseInt(c[ix.pass])||0);
+  }
+  const days=Object.keys(byDay).sort(); if(!days.length)throw new Error("无有效数据行");
+  const fsucc={},fquality={};
+  F.forEach(f=>{fsucc[f.id]=fpass[f.id]||0;fquality[f.id]=ftot[f.id]?(fpass[f.id]||0)/ftot[f.id]:f.quality;});
+  const daily=days.map((d,i)=>Object.assign({},byDay[d],{day:i+1,date:d,base:byDay[d].cost,eff:byDay[d].cost}));
+  S.imported={daily,fcost,fcalls,fsucc,fquality,quality:calls?(Object.values(fpass).reduce((a,b)=>a+b,0)/calls):DATA.summary.quality,
+              total,calls,days};
+  S.applied.clear();
+  // 若导入数据不含全部功能，用内置功能矩阵补零
+  F.forEach(f=>{if(fcost[f.id]==null){fcost[f.id]=0;fcalls[f.id]=0;fsucc[f.id]=0;fquality[f.id]=f.quality;}});
+  render();
+}
+bind();render();
+</script>
+</body>
+</html>
