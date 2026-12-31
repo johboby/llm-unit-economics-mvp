@@ -3,7 +3,7 @@
 > 推理成本单位经济学的单文件 Web 原型：把 token 单价、请求结构、缓存命中与边际成本拆开算清楚，看清一条 AI 链路到底赚不赚。
 
 **在线阅读**：[GitHub](https://github.com/johboby/llm-unit-economics-mvp) ｜ [Gitee](https://gitee.com/deepcy/llm-unit-economics-mvp) ｜ [GitCode](https://gitcode.com/a313136031/llm-unit-economics-mvp)
-**详细文档**：[docs/index.md](docs/index.md) ｜ [Wiki](https://github.com/johboby/llm-unit-economics-mvp/wiki)
+**详细文档**：[docs/index.md](docs/index.md)
 
 ## 项目简介
 
